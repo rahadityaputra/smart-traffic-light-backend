@@ -4,7 +4,7 @@ dotenv.config();
 
 export const config = {
     mqtt: {
-        brokerUrl: process.env.MQTT_BROKER_URL || 'mqtt://localhost:1883',
+        brokerUrl: process.env.MONGODB_URI || 'mqtt://localhost:1883',
     },
     database: {
         uri: process.env.MONGODB_URI || 'mongodb://localhost:27017/smart-traffic-light',
