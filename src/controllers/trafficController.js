@@ -1,6 +1,6 @@
-import mqttClient from '../config/mqtt.js';
 import SensorLog from '../models/SensorLog.js';
 import logger from '../config/logger.js';
+import { controlPublish } from '../utils/mqttUtils.js';
 
 export const createTrafficController = (trafficLogic) => {
     const getStatus = async (req, res) => {
@@ -52,7 +52,9 @@ export const createTrafficController = (trafficLogic) => {
         }
         try {
             trafficLogic.changeMode(mode.toUpperCase());
-
+            if (mode.toUpperCase() === 'MANUAL') {
+               await controlPublish('A', 'RED');
+            }
             res.json({ mode: mode, message: `Mode changed to ${mode.toUpperCase()}` });
         } catch (error) {
             logger.error('Error changing mode:', error);
@@ -73,15 +75,7 @@ export const createTrafficController = (trafficLogic) => {
         }
         try {
             logger.info('Manual control - Lane:', lane, 'Signal:', signal);
-            const controlPayload = {
-                lane: lane,
-                signal: signal.toUpperCase(),
-            }
-            const options = {
-                qos: 1,
-                retain: true
-            };
-            mqttClient.publish('traffic/control', JSON.stringify(controlPayload), options);
+            await controlPublish(lane, signal);
             res.json({ message: `control manually successfully` });
         } catch (error) {
             logger.error('Error in manual control:', error);

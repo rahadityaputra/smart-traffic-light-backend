@@ -11,6 +11,7 @@ import cors from 'cors';
 import logger from './config/logger.js';
 import loggerMiddleware from './middleware/loggerMiddleware.js';
 import { errorMiddleware } from './middleware/errorMiddleware.js';
+import { controlPublish } from './utils/mqttUtils.js';
 
 const app = express();
 const server = http.createServer(app);
@@ -68,18 +69,23 @@ mqttClient.on('message', async (topic, message) => {
 
 trafficLogic.startCycle();
 
-setInterval(() => {
-    const state = trafficLogic.getStatus();
-    socketManager.emitTrafficState(state);
-    const controlPayload = trafficLogic.getControlPayload();
-    if (controlPayload) {
-        const options = {
-            qos: 1,
-            retain: true
-        };
-        mqttClient.publish('traffic/control', JSON.stringify(controlPayload), options);
+async function trafficLoop() {
+    try {     
+        const state = trafficLogic.getStatus();
+        socketManager.emitTrafficState(state);
+        const controlPayload = trafficLogic.getControlPayload();
+    
+        if (controlPayload) {
+            await controlPublish(controlPayload.lane, controlPayload.signal);
+        }
+    } catch (error) {
+        logger.error('Error in traffic loop:', error);      
+    } finally {
+        setTimeout(trafficLoop, 1000); 
     }
-}, 1000);
+}
+
+trafficLoop();
 
 const startServer = async () => {
     await connectDatabase();

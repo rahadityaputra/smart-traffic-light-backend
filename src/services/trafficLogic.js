@@ -3,7 +3,7 @@ import logger from '../config/logger.js';
 
 const BASE_GREEN = 3;
 const K = 2;
-const MIN_GREEN = 3;
+const MIN_GREEN = 0;
 const MAX_GREEN = 12;
 const YELLOW_DURATION = 4;
 
